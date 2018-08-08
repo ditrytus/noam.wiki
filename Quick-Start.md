@@ -83,11 +83,11 @@ NonTerminal BA{"BA"};
 Terminal a{"a"};
 Terminal b{"a"};
 
-bool comp = a == b; //comp will be true
+bool comp1 = a == b; //comp1 will be true
 
 NonTerminal A{"a"};
 
-bool comp = a == A; //comp will be false
+bool comp2 = a == A; //comp2 will be false
 ```
 
 ### Symbol literals
@@ -106,3 +106,56 @@ auto S = "S"_N,
      AB = "AB"_N,
      BA = "BA"_N;
 ```
+
+### Regex symbols
+
+``Terminal`` symbol will be matched against an input string using it's exact value. In some cases that is not convenient if you want to treat a whole family of strings as the same terminal in your grammar. To achieve that you can use ``RegexTerminal`` with matching `_Tx` user-defined literal.
+
+```c++
+//using only Terminal
+Terminal zero{"0"};
+Terminal one{"1"};
+Terminal twi{"2"};
+Terminal three{"3"};
+Terminal four{"4"};
+Terminal five{"5"};
+Terminal six{"6"};
+Terminal seven{"7"};
+Terminal eight{"8"};
+Terminal nine{"9"};
+
+NonTerminal digit{"DIGIT"};
+
+Grammar grammar {
+    ...
+    R(digit >> one | two | three | four | five | six | seven | eight | nine | zero)
+    ...
+};
+```
+```c++
+//with RegexTerminal
+RegexTerminal digit{"\d"};
+```
+```c++
+//using literal
+auto digit = R"\d"_Tx;
+```
+
+#### Remarks
+
+Regular expressions are matched during the tokenization process where an input string is broken down into individual tokens. Regex is always matched to the beginning of the remaining input that still needs to be devided. Every regex is thus prefixed with a beginning of string operator ``^``.
+
+Make sure to always use a non-eager (`.?`) version of operators (`.`) to avoid matching too many characters.
+
+#### Matching precedence
+
+To avoid a collision in a situation where one of defined terminals would match one of the defined regex terminals, terminals are matched before regular expressions.
+
+Having the following symbols:
+
+```c++
+auto digit = R"\d"_Tx;
+auto answer = "41"_T;
+```
+
+The following string ``23412`` will be broken down into: ``digit ~ "2"``, ``digit ~ "3"``, ``answer ~ "41"``, ``digit ~ "2"``.

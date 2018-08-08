@@ -46,4 +46,63 @@ Let's start with a simple example. Let's define a language that will contain all
 
 ``<S>`` is our start symbols. Having ``<S>`` we can substitute it using any of the rules that have ``<S>`` at the beginning. Using ``<S> ::= <BA>`` will give us ``<BA>``. Now let's follow the rule ``<BA> ::= ba<BA>``. We will get ``ba<BA>`` as a result. Since ``b`` and ``a`` are our terminal symbols, we don't substitute them with anything, we only substitute non-terminal symbols. We have another ``<BA>`` symbol left so let's follow the rule ``<BA> ::= ba``. It will give us the string ``baba`` as the result. There are no more non-terminal symbols to substitute so ``baba`` is the final result of our substitution.
 
-To sum it up, if we start with symbol ``<S>`` and follow rules of our grammar ``<S> ::= <BA>``, ``<BA> ::= ba<BA>``, ``<BA> ::= ba``
+To sum it up, if we start with symbol ``<S>`` and follow rules of our grammar ``<S> ::= <BA>``, ``<BA> ::= ba<BA>``, ``<BA> ::= ba`` we will get a string ``baba``. And that is how grammars define a language. Just by mechanically following substitution rules you can get a different string. We say that a string belongs to the language defined by a grammar if there is a way to produce that string using the grammar rules.
+
+The notation used above is called Backus-Naur Form (BNF) and it allows to combine rules that start with the same non-terminal symbol using a pipe ``|`` symbol.
+
+```
+<S> ::= <AB> | <BA>
+<AB> ::= ab | ab<AB>
+<BA> ::= ba | ba<BA>
+```
+
+The above grammar defines the exact same language as before. ``|`` means that you can substitute non-terminal symbol with any of the alternatives.
+
+## Define grammar in code
+
+Noam tries to mimic BNF in grammar definition by introducing a set of classes, overloaded operators and literals.
+
+## Define symbols
+
+``Terminal``, ``NonTerminal`` and ``RegexTerminal`` classes represent a different kind of symbols. All takes a string as a parameter to their constructor and that string identifies the symbol.
+
+Example:
+```c++
+Terminal a{"a"};
+Terminal b{"b"};
+NonTerminal S{"S"};
+NonTerminal AB{"AB"};
+NonTerminal BA{"BA"};
+```
+
+### Symbols identity
+
+*Note:* Variable name you will give to the symbol is irrelevant. As long as two symbols are of the same type AND have the same string they will be treated as the same symbol.
+
+```c++
+Terminal a{"a"};
+Terminal b{"a"};
+
+bool comp = a == b; //comp will be true
+
+NonTerminal A{"a"};
+
+bool comp = a == A; //comp will be false
+```
+
+### Symbol literals
+
+Namespace ``noam::literals`` contain a handy user-defined literals that make it easier to define symbols.
+
+``_T`` - terminal
+``_N`` - non-terminal.
+
+```c++
+using namespace noam::literals;
+
+auto a = "a"_T,
+     b = "b"_T;
+auto S = "S"_N,
+     AB = "AB"_N,
+     BA = "BA"_N;
+```

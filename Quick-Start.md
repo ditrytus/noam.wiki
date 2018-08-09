@@ -31,7 +31,7 @@ Context-free grammars are defined as a set of production rules that combine diff
 1. Terminal - strings that actually appear in your language that you are gonna define;
 2. Non-terminal - intermediate symbols that don't appear in the language itself but are used to build production rules.
 
-Let's start with a simple example. Let's define a language that will contain all the strings that consist of altering letters `a` and `b`. It can start with either `a` or `b` but it always have to have the same number of `a`'s and `b`'s. Examples of strings in that language would be: `ab`, `ba`, `abab`, `baba`, `abadan` and so on.
+Let's start with a simple example. Let's define a language that will contain all strings that consist of altering letters `a` and `b`. It can start with either `a` or `b` but it always have to have the same number of `a`'s and `b`'s. Examples of strings in that language would be: `ab`, `ba`, `abab`, `baba`, `abadab` and so on.
 
 `a` and `b` are our terminal symbols. Let's introduce 3 non-terminal symbols that will help us construct rules for our grammar: `<S>` which will be our start symbol and additional symbols `<AB>`, `<BA>`. We can define production rules for our language using introduced symbols:
 
@@ -44,7 +44,7 @@ Let's start with a simple example. Let's define a language that will contain all
 <BA> ::= ba<BA>
 ```
 
-`<S>` is our start symbols. Having `<S>` we can substitute it using any of the rules that have `<S>` at the beginning. Using `<S> ::= <BA>` will give us `<BA>`. Now let's follow the rule `<BA> ::= ba<BA>`. We will get `ba<BA>` as a result. Since `b` and `a` are our terminal symbols, we don't substitute them with anything, we only substitute non-terminal symbols. We have another `<BA>` symbol left so let's follow the rule `<BA> ::= ba`. It will give us the string `baba` as the result. There are no more non-terminal symbols to substitute so `baba` is the final result of our substitution.
+`<S>` is our start symbols. Having `<S>` we can substitute it using any of the rules that have `<S>` at the beginning. Using `<S> ::= <BA>` will give us `<BA>`. Now let's follow the rule `<BA> ::= ba<BA>`. We will get `ba<BA>` as a result. Since `b` and `a` are terminal symbols, we don't substitute them with anything, we only substitute non-terminal symbols. We have another `<BA>` symbol left so let's follow the rule `<BA> ::= ba`. It will give us the string `baba` as the result. There are no more non-terminal symbols to substitute so `baba` is the final result of our substitution.
 
 To sum it up, if we start with symbol `<S>` and follow rules of our grammar `<S> ::= <BA>`, `<BA> ::= ba<BA>`, `<BA> ::= ba` we will get a string `baba`. And that is how grammars define a language. Just by mechanically following substitution rules you can get a different string. We say that a string belongs to the language defined by a grammar if there is a way to produce that string using the grammar rules.
 
@@ -62,7 +62,7 @@ Noam tries to mimic BNF in grammar definition by introducing a set of classes, o
 
 ## Define symbols
 
-`Terminal`, `NonTerminal` and `RegexTerminal` classes represent a different kind of symbols. All takes a string as a parameter to their constructor and that string identifies the symbol.
+`Terminal`, `NonTerminal` and `RegexTerminal` classes represent a different kind of symbols. All take a string as a parameter to their constructor and that string identifies the symbol.
 
 Example:
 ```c++
@@ -105,7 +105,7 @@ auto S = "S"_N,
      BA = "BA"_N;
 ```
 
-### Regex symbols
+### Regex terminals
 
 `Terminal` symbol will be matched against an input string using it's exact value. In some cases that is not convenient if you want to treat a whole family of strings as the same terminal in your grammar. To achieve that you can use `RegexTerminal` with matching `_Tx` user-defined literal.
 
@@ -159,6 +159,10 @@ auto answer = "41"_T;
 ```
 
 The following string `23412` will be broken down into: `digit ~ "2"`, `digit ~ "3"`, `answer ~ "41"`, `digit ~ "2"`.
+
+### Empty terminals
+
+`Terminal::empty()` is a special kind of terminal which is equivalent to `Terminal e {""};` and it matches an empty string. Currently it is only supported by `LLParser` and it might be helpful to resolve conflicts in grammars to make them compatible with `LL` algorithm.
 
 ## Define rules
 
@@ -221,6 +225,7 @@ SimpleGrammar sGrammar = {
 
 //grammar and sGrammar define the exact same language
 ```
+
 ### Mixing `SimpleRule`s and `AlternativeRule`s
 
 `Grammar` can contain `SimpleRule`s too. To be able to initialize it with a list initializer like shown above a function `R` is introduced that converts a `SimpleRule` to an `AlternativeRule`. List initializer requires all the elements to be of the same type. An `R` function is introduced to shorten the code as much as possible.
@@ -254,6 +259,29 @@ Grammar grammar = {
     R(BA >> b + a | b + a + BA)
 }
 ```
+
+### Start token and rule
+
+`LALR` algorithm that is used by default requires that a grammar starts with a rule that substitutes start non-terminal symbol with exactly one other non-terminal symbol. Start symbol should not appear in any other rule.
+
+```
+<START> ::= <S>
+```
+
+`LALRParser` class automatically adds a required start rule and introduces `__START__` non-terminal symbol. You should not use `__START__` symbol in your grammar definition.
+
+Start rule substitutes `__START__` non-terminal with a first non-terminal of a first rule defined by user. So for grammar:
+
+```c++
+Grammar grammar = {
+    R(S >> AB),
+    R(S >> BA),
+    R(AB >> a + b | a + b + AB),
+    R(BA >> b + a | b + a + BA)
+}
+```
+
+Added rule will be equivalent to `"__START__"_N >> S`.
 
 # Tokenization
 
@@ -310,6 +338,448 @@ Drawback of using `IgnoreWhitespace<TerminalLexer>` is that you can't use white 
 
 # Parsing
 
-## Create a parse function
+## Creating a parsing function
 
-TODO
+After you defined your `Grammar` you can create a parsing function that will generate AST for a given string using `createParseFunc`:
+
+```c++
+template<typename Parser, typename Lexer, typename AstBuilder>
+auto createParseFunc(SimpleGrammar grammar);
+```
+
+It combines algorithms for parsing, tokenization and constructing AST with provided grammar and returns a function object that takes `string` as an input and returns AST as a result.
+
+| Parameter | Possible Types | Description |
+| --- | --- | --- |
+| `Parser` | `LALRParser`, `LLParser` | Parsing algorithms that will be used |
+| `Lexer` | `TerminalsLexer`, `IgnoreWhitespace<>` (mixin) | Lexer that will be used to tokenize imput |
+| `AstBuilder` | `BottomUpRightToLeftAstBuilder`, `TopDownLeftRightAstBuilder`,  `ExcludePunctuation<>` (mixin),  | The way AST will be constructed. Depends on the used parsing algorithm type. |
+
+Example usage:
+
+```c++
+Grammar grammar = {
+    S >> AB | BA,
+    AB >> a + b | a + b + AB,
+    BA >> b + a | b + a + BA
+};
+
+auto parseAbLang = createParseFunc<LALRParser, TerminalsLexer, BottomUpRightToLeftAstBuilder>(grammar);
+
+auto ast = parseAbLang("ababab");
+```
+
+In most cases you will want to use `LALRParser` with `IgnoreWhitespace<TerminalsLexer>` and `ExcludePunctuation<BottomUpRightToLeftAstBuilder>`. There is a `createDefaultParseFunc` function that uses the above combination as default, so you can shorten the above example to:
+
+```c++
+Grammar grammar = {
+    S >> AB | BA,
+    AB >> a + b | a + b + AB,
+    BA >> b + a | b + a + BA
+};
+
+auto parseAbLang = createDefaultParseFunc(grammar);
+
+auto ast = parseAbLang("ababab");
+```
+### Parser and AST builder algorithms compatibility
+
+The way AST constructed depends on the parsing algorithm used. Different parsing algorithms generate individual AST nodes in different order so you must use the appropriate AST builder.
+
+| Parsing algorithm | AST order | AST Builder |
+| --- | --- | --- |
+| `LALRParser` | Bottom-Up, Right-Left | `BottomUpRightToLeftAstBuilder` |
+| `LLParser` | Top-Down, Left-Right | `TopDownLeftRightAstBuilder` |
+
+### Parsing algorithms limitations
+
+Different parsing algorithms can handle only certain types of grammars. Different phenomena can occur in production rules and not all of them are handled by different algorithms. For example not all non-terminal symbols can be substituted with only terminals (which is necessary to finish production):
+
+```c++
+Grammar grammar = {
+    S >> AB | BA,
+    AB >> a + b + AB,
+    BA >> b + a + BA
+};
+```
+
+In the above modified example it is only possible to follow `<AB> ::= a + b + <AB>` forever, which makes this grammar impossible to parse.
+
+Other example: some grammars might contain ambiguous derivations:
+
+```c++
+Grammar grammar = {
+    S >> AB1 | AB2
+    AB1 >> a + b,
+    AB2 >> a + b
+};
+```
+
+It is not obvious which rule should be followed to get result `ab`.
+
+Grammars can contain obvious errors but some other more obvious phenomena can be not supported by certain algorithms. For example, left recursion is not supported by `LLParser`:
+
+```c++
+Grammar grammar = {
+    S >> AB,
+    AB >> AB + a + b | a + b
+};
+```
+
+More on different types of conflicts in grammars [here](https://en.wikipedia.org/wiki/LL_parser).
+
+Below is a handy but not comprehensive table showing what phenomena are supported by which algorithm implementation:
+
+| Phenomenon | `LLParser` | `LALRParser` |
+| --- | --- | --- |
+| First/First Conflict | NO | YES |
+| First/Follow Conflict | NO | YES |
+| Empty Terminal | YES | NO* |
+
+*This is due to simplified LALR implementation, not because of the algorithm itself. Support for empty terminal in LALR might be introduced in the future.
+
+### Parsing errors
+
+If a given string does not belong to a parsed language, a parsing function will throw a `ParsingException` on first encountered error.
+
+```c++
+Grammar grammar = {
+    S >> AB | BA,
+    AB >> a + b | a + b + AB,
+    BA >> b + a | b + a + BA
+};
+
+auto parseAbLang = createDefaultParseFunc(grammar);
+
+try {
+    auto ast = parseAbLang("ababbab");
+} catch (const ParsingException& e) {
+    cout << e.what() << endl;
+}
+```
+
+Above code will give the following output:
+
+```
+unexpected token b ~ "b"
+```
+
+#### Position of error
+
+`ParsingException` has `getPosition()` function that will give you an index of a character where an error was encountered.
+
+Using the example above this code:
+
+```c++
+cout << e.getPosition() << endl;
+```
+
+will give:
+
+```
+4
+```
+
+If your input has multiple lines and you would like to get a line and column number for an error you can use `calculateTextPosition` function from `noam::utils` namespace which returns `TextPosition` structure.
+
+```c++
+using namespace noam::utils;
+
+try {
+    auto ast = parseAbLang("ababbab");
+} catch (const ParsingException& e) {
+    TextPosition texPos = calculateTextPosition(
+        "ababbab",
+        e.getPosition());
+    cout << "Line: " << texPos.line
+         << ", Column: " << texPos.column
+         << endl;
+}
+```
+
+will output:
+
+```
+Line: 0, Column: 4
+```
+
+#### Formatting error message
+
+`pretty` function will generate a string that will contain a formatted exception:
+
+```
+std::string pretty(const ParsingException& e, const std::string& input);
+```
+```c++
+using namespace noam::utils;
+
+try {
+    auto ast = parseAbLang("ababbab");
+} catch (const ParsingException& e) {
+    cout << pretty(e, "ababbab") << endl;
+}
+```
+will show:
+```
+at line: 1 col: 5: parsing error: unexpected token b ~ "b"
+ababbab
+    ^
+```
+
+`Token`s are printed in form `[SYMBOL] ~ [EXACT MATCH]`. `Terminal` symbols will always have symbol identical with the exact match but for `RegexTerminal` those can differ for example: `\d ~ "7"`.
+
+# Abstract Syntax Trees
+
+Parsing function returns an instant of `RuleNode` class which is a root of an abstract syntax tree.
+
+AST contains two types of nodes:
+
+* `RuleNode` - contains a production `SimpleRule` which can be obtained with `getRule()` function.
+* `TokenNode` - contains a matched `Token` which can be obtained with `getToken()` function.
+
+Both node types inherit from `AstNode` abstract class which holds a vector of children of this node.
+
+```c++
+const std::vector<std::shared_ptr<const AstNode>> &getChildren() const;
+```
+
+## Printing AST
+
+`noam::utils` namespace contains `toString(...)` template function that can print an entire AST in an ASCII art fashion
+
+```c++
+Grammar grammar = {
+    S >> AB | BA,
+    AB >> a + b | a + b + AB,
+    BA >> b + a | b + a + BA
+};
+
+auto parseAbLang = createDefaultParseFunc(grammar);
+
+auto ast = parseAbLang("ababab");
+
+cout << toString(ast) << endl;
+```
+
+Will give the following output:
+
+```
+<S> ::= <AB>
+|  
++- <AB> ::= ab<AB>
+   |  
+   |- a ~ "a"
+   |  
+   |- b ~ "b"
+   |  
+   +- <AB> ::= ab<AB>
+      |  
+      |- a ~ "a"
+      |  
+      |- b ~ "b"
+      |  
+      +- <AB> ::= ab
+         |  
+         |- a ~ "a"
+         |  
+         +- b ~ "b"
+```
+
+Every node of the tree represents either a specific rule that was used to produce an input string or a token that was matched.
+
+Here, we can see that rules used to produce string `ababab` from left to right are: `<S> ::= <AB>`, `<AB> ::= ab<AB>`, `<AB> ::= ab<AB>`, `<AB> ::= ab`.
+
+## Traversing AST
+
+The whole point of having an object representation of AST is to execute your logic on it. Noam provides an infrastructure that allows to traverse AST using a visitor design pattern. AST's can be interpreted in a different way according to the semantics of a language you defined so it is up to you define an appropriate visitor class.
+
+By default AST is traversed in a depth-first manner starting from the root. For each node 3 methods are executed:
+
+* `preVisit` - when a visitor first enters a node but haven't visited any of this node's children.
+* `visit` - after `postVisit` of every child, which means that it will be executed as many times as this node has children.
+* `postVisit` - when a visitor lives a given node, after all children are visited.
+
+Let's number nodes in a previous example and see the order in which the nodes will be passed to a visitor (read from top to bottom):
+
+```
+preVisit(1);
+(1) <S> ::= <AB>
+|  
++- preVisit(2);
+   (2) <AB> ::= ab<AB>
+   |  
+   |  preVisit(3);
+   |- (3) a ~ "a"
+   |  postVisit(3);
+   |  
+   visit(2);
+   |  
+   |  preVisit(4) 
+   |- (4) b ~ "b"
+   |  postVisit(4)
+   |  
+   visit(2);
+   |  
+   +- preVisit(5)
+      (5) <AB> ::= ab<AB>
+      |  
+      |  preVisit(6)
+      |- (6) a ~ "a"
+      |  postVisit(6)
+      |  
+      visit(5);
+      |  
+      |  preVisit(7)
+      |- (7) b ~ "b"
+      |  postVisit(7)
+      |  
+      visit(5);
+      |  
+      +- preVisit(8)
+         (8) <AB> ::= ab
+         |
+         |  preVisit(9)
+         |- (9) a ~ "a"
+         |  postVisit(9)
+         |
+         visit(8);
+         |
+         |  preVisit(10);
+         +- (10) b ~ "b"
+            postVisit(10);
+
+         visit(8);
+         postVisit(8);
+
+      visit(5);
+      postVisit(5);
+   
+   visit(2);
+   postVisit(2);
+
+visit(1);
+postVisit(1);
+```
+
+Note that `visit` is not executed for `TokenNode`s because they don't have children.
+
+### Defining a visitor
+
+Any class can be an AST visitor as long as it has at least one of the following member functions:
+
+```c++
+void preVisit(const TokenNode& node);
+
+void visit(const TokenNode& node);
+
+void postVisit(const TokenNode& node);
+
+void preVisit(const RuleNode& node);
+
+void visit(const RuleNode& node);
+
+void postVisit(const RuleNode& node);
+```
+
+All above declarations are optional. If a given member function is missing it will not cause an error.
+
+Noam provides a convenient `AstVisitorBase` class that declares all the above functions as `virtual` and with an empty definition.
+
+#### Returning a result
+
+If your visitor calculates a result which you want to retrieve you need to publicly subclass an abstract template class `ResultVisitor` and implement 
+
+```c++
+template <typename Result>
+class ResultVisitor {
+public:
+    typedef Result resultType;
+
+    virtual Result getResult() const = 0;
+};
+```
+
+Here is an example of a simple visitor that will count all the nodes in AST:
+
+```c++
+class NodeCounter : public ResultVisitor<int> {
+public:
+    NodeCounter() : count(0) {}
+
+    void preVisit(const RuleNode &node) override {
+        count++;
+    }
+
+    void preVisit(const TokenNode &node) override {
+        count++;
+    }
+
+    int getResult() const override {
+        return count;
+    }
+
+private:
+    int count;
+};
+
+int result = visitAstResult<NodeCounter>(ast);
+```
+
+#### Callback visitor
+
+Another way of define a visitor is to use `AstCallbacksBuilder` and `AstCallbacksVisitor`. They allow to define an implementation as a chain of callbacks to functors or lambda expressions:
+
+```c++
+AstCallbacksBuilder builder;
+builder
+    .For(b)
+    .PostVisit([&](const TokenNode& node){
+        cout << "POST VISIT TokenNode" << endl;
+    })
+    .For(AB >> a + b + AB)
+    .Visit([&](const RuleNode& node){
+        cout << "VISIT RuleNode" << endl;
+    });
+
+visitAst<AstCallbacksVisitor>(ast, builder);
+```
+
+`AstCallbacksVisitor` invokes a callback for a specific `Terminal` or `SimpleRule`. You can define multiple callbacks for the same part of grammar and they all will be executed in order they were defined. You can repeat a `SimpleRule` from your grammar hat you need a callback for or you can store it in a variable and reuse it both places:
+
+```c++
+auto callbackRule = AB >> a + b + AB;
+
+Grammar grammar = {
+    S >> AB | BA,
+    R(AB >> a + b),
+    R(callbackRule)
+    BA >> b + a | b + a + BA
+};
+
+AstCallbacksBuilder builder;
+builder
+    .For(b)
+    .PostVisit([&](const TokenNode& node){
+        cout << "POST VISIT TokenNode" << endl;
+    })
+    .For(callbackRule)
+    .Visit([&](const RuleNode& node){
+        cout << "VISIT RuleNode" << endl;
+    });
+```
+
+### Executing a visitor
+
+You execute your visitor with `visitAst` function if it does not return a result or with `visitAstResult` if it does.
+
+```c++
+visitAst<VisitorWithoutResult>(ast);
+
+auto result = visitAstResult<VisitorWithResult>(ast);
+```
+
+If your visitor's constructor accepts parameters you can pass them to the above functions.
+
+```c++
+visitAst<ParametrizedVisitor>(ast, myParam1, myParam2, ...);
+```

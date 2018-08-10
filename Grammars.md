@@ -1,10 +1,10 @@
 # Very quick introduction
 
 Context-free grammars are defined as a set of production rules that combine different symbols. There are 2 types of symbols:
-1. Terminal - strings that actually appear in your language that you are gonna define;
+1. Terminal - strings that actually appear in your language that you define.
 2. Non-terminal - intermediate symbols that don't appear in the language itself but are used to build production rules.
 
-Let's start with a simple example. Let's define a language that will contain all strings that consist of altering letters `a` and `b`. It can start with either `a` or `b` but it always have to have the same number of `a`'s and `b`'s. Examples of strings in that language would be: `ab`, `ba`, `abab`, `baba`, `abadab` and so on.
+Let's start with a simple example. Let's define a language that will contain all strings that consist of altering letters `a` and `b`. It can start with either `a` or `b` but it always have to have the same number of `a`s and `b`s. Examples of strings in that language would be: `ab`, `ba`, `abab`, `baba`, `ababab` and so on.
 
 `a` and `b` are our terminal symbols. Let's introduce 3 non-terminal symbols that will help us construct rules for our grammar: `<S>` which will be our start symbol and additional symbols `<AB>`, `<BA>`. We can define production rules for our language using introduced symbols:
 

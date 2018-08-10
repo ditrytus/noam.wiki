@@ -1,5 +1,3 @@
-# Tokenization
-
 Tokenization is a process of splitting a string of input character into smaller chunks that are called tokens. Each token should match a terminal symbol in the grammar. A stream of tokens is later used by the parser to figure out the original production rules that were used to produce an original string.
 
 `Token` class represents a matched token, and it holds a reference to a matched `Terminal` and exact matched `std::string` value. It is useful for `RegexTerminal`s where matched value is different than the literal that is defining a symbol.
@@ -10,7 +8,7 @@ Noam provides a simple lexer implementation under a `TerminalLexer` class. It ta
 * `Terminal`s ordered descending by a length and than alphabetically - this is to ensure that if one terminal starts with an another shorter terminal, the longer will take precedence.
 * `RegexTerminal`s in an undefined order - this requires to make sure that no two regular expressions would match the same input because that would give a non-deterministic tokenization result.
 
-## Ignoring white-space
+# Ignoring white-space
 
 In most cases we want to ignore white-spaces in our grammar and use them only as hint in tokenization process.
 

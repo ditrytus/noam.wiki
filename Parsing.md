@@ -1,6 +1,4 @@
-# Parsing
-
-## Creating a parsing function
+# Creating a parsing function
 
 After you defined your `Grammar` you can create a parsing function that will generate AST for a given string using `createParseFunc`:
 
@@ -44,7 +42,7 @@ auto parseAbLang = createDefaultParseFunc(grammar);
 
 auto ast = parseAbLang("ababab");
 ```
-### Parser and AST builder algorithms compatibility
+## Parser and AST builder algorithms compatibility
 
 The way AST constructed depends on the parsing algorithm used. Different parsing algorithms generate individual AST nodes in different order so you must use the appropriate AST builder.
 
@@ -53,7 +51,7 @@ The way AST constructed depends on the parsing algorithm used. Different parsing
 | `LALRParser` | Bottom-Up, Right-Left | `BottomUpRightToLeftAstBuilder` |
 | `LLParser` | Top-Down, Left-Right | `TopDownLeftRightAstBuilder` |
 
-### Parsing algorithms limitations
+## Parsing algorithms limitations
 
 Different parsing algorithms can handle only certain types of grammars. Different phenomena can occur in production rules and not all of them are handled by different algorithms. For example not all non-terminal symbols can be substituted with only terminals (which is necessary to finish production):
 
@@ -100,7 +98,7 @@ Below is a handy but not comprehensive table showing what phenomena are supporte
 
 *This is due to simplified LALR implementation, not because of the algorithm itself. Support for empty terminal in LALR might be introduced in the future.
 
-### Parsing errors
+## Parsing errors
 
 If a given string does not belong to a parsed language, a parsing function will throw a `ParsingException` on first encountered error.
 
@@ -126,7 +124,7 @@ Above code will give the following output:
 unexpected token b ~ "b"
 ```
 
-#### Position of error
+### Position of error
 
 `ParsingException` has `getPosition()` function that will give you an index of a character where an error was encountered.
 
@@ -165,7 +163,7 @@ will output:
 Line: 0, Column: 4
 ```
 
-#### Formatting error message
+### Formatting error message
 
 `pretty` function will generate a string that will contain a formatted exception:
 

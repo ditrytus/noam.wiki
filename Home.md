@@ -1,5 +1,3 @@
-# Noam
-
 Noam is a c++ library for making simple parsers in run-time. There are a few stages to create your own parser:
 
 0. Include [[Headers and Namespaces|Headers and Namespaces]]
@@ -10,4 +8,4 @@ Noam is a c++ library for making simple parsers in run-time. There are a few sta
 5. (Optional) Pick an [[algorithm to construct an AST|Parsing]].
 6. Combine all the above into a [[parsing function|Parsing]].
 7. Parse the input string using a [[parsing function|Parsing]] and obtain a constructed AST.
-8. (Optional) Execute your custom logic against [[Abstract Syntax Tree|Abstract Syntax Tree]] using a visitor pattern.
+8. (Optional) Execute your custom logic against [[Abstract Syntax Tree|Abstract Syntax Trees]] using a visitor pattern.

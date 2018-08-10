@@ -1,5 +1,3 @@
-# Headers and Namespaces
-
 ```c++
 #include "noam.h"
 ```

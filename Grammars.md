@@ -1,6 +1,4 @@
-# Grammars
-
-## Very quick introduction
+# Very quick introduction
 
 Context-free grammars are defined as a set of production rules that combine different symbols. There are 2 types of symbols:
 1. Terminal - strings that actually appear in your language that you are gonna define;
@@ -35,7 +33,7 @@ The above grammar defines the exact same language as before. `|` means that you 
 
 Noam tries to mimic BNF in grammar definition by introducing a set of classes, overloaded operators and literals.
 
-## Define symbols
+# Define symbols
 
 `Terminal`, `NonTerminal` and `RegexTerminal` classes represent a different kind of symbols. All take a string as a parameter to their constructor and that string identifies the symbol.
 
@@ -48,7 +46,7 @@ NonTerminal AB{"AB"};
 NonTerminal BA{"BA"};
 ```
 
-### Symbols identity
+## Symbols identity
 
 *Note:* Variable name you will give to the symbol is irrelevant. As long as two symbols are of the same type AND have the same string they will be treated as the same symbol.
 
@@ -63,7 +61,7 @@ NonTerminal A{"a"};
 bool comp2 = a == A; //comp2 will be false
 ```
 
-### Symbol literals
+## Symbol literals
 
 Namespace `noam::literals` contain a handy user-defined literals that make it easier to define symbols.
 
@@ -80,7 +78,7 @@ auto S = "S"_N,
      BA = "BA"_N;
 ```
 
-### Regex terminals
+## Regex terminals
 
 `Terminal` symbol will be matched against an input string using it's exact value. In some cases that is not convenient if you want to treat a whole family of strings as the same terminal in your grammar. To achieve that you can use `RegexTerminal` with matching `_Tx` user-defined literal.
 
@@ -114,7 +112,7 @@ RegexTerminal digit{"\d"};
 auto digit = R"\d"_Tx;
 ```
 
-#### Remarks
+### Remarks
 
 Regular expressions are matched during the tokenization process where an input string is broken down into individual tokens. Regex is always matched to the beginning of the remaining input that still needs to be divided. Every regex is thus prefixed with a beginning of string operator `^`.
 
@@ -122,7 +120,7 @@ Make sure to always use a non-eager (`.?`) version of operators (`.`) to avoid m
 
 *Note:* make sure that multiple defined regular expressions won't match the same input because an order in which they will be tried is not guaranteed.
 
-#### Matching precedence
+### Matching precedence
 
 To avoid a collision in a situation where one of defined terminals would match one of the defined regex terminals, terminals are matched before regular expressions.
 
@@ -135,11 +133,11 @@ auto answer = "41"_T;
 
 The following string `23412` will be broken down into: `digit ~ "2"`, `digit ~ "3"`, `answer ~ "41"`, `digit ~ "2"`.
 
-### Empty terminals
+## Empty terminals
 
 `Terminal::empty()` is a special kind of terminal which is equivalent to `Terminal e {""};` and it matches an empty string. Currently it is only supported by `LLParser` and it might be helpful to resolve conflicts in grammars to make them compatible with `LL` algorithm.
 
-## Define rules
+# Define rules
 
 Let's look at a look at a production rule's anatomy.
 
@@ -174,7 +172,7 @@ SimpleRule rule1 = AB >> a + b + AB;
 AlternativeRule rule2 = BA >> b + a | b + a + BA;
 ```
 
-## Creating a grammar
+# Creating a grammar
 
 Each `AlternativeRule` is actually equivalent to a set of `SimpleRule`s. Every parsing algorithm operates only on a `SimpleRule`s, so every `AlternativeRule` gets converter to `SimpleRule`s anyway using the `simplify()` method.
 
@@ -201,7 +199,7 @@ SimpleGrammar sGrammar = {
 //grammar and sGrammar define the exact same language
 ```
 
-### Mixing `SimpleRule`s and `AlternativeRule`s
+## Mixing `SimpleRule`s and `AlternativeRule`s
 
 `Grammar` can contain `SimpleRule`s too. To be able to initialize it with a list initializer like shown above a function `R` is introduced that converts a `SimpleRule` to an `AlternativeRule`. List initializer requires all the elements to be of the same type. An `R` function is introduced to shorten the code as much as possible.
 
@@ -235,7 +233,7 @@ Grammar grammar = {
 }
 ```
 
-### Start token and rule
+## Start token and rule
 
 `LALR` algorithm that is used by default requires that a grammar starts with a rule that substitutes start non-terminal symbol with exactly one other non-terminal symbol. Start symbol should not appear in any other rule.
 

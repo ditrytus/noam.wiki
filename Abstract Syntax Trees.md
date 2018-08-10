@@ -1,5 +1,3 @@
-# Abstract Syntax Trees
-
 Parsing function returns an instant of `RuleNode` class which is a root of an abstract syntax tree.
 
 AST contains two types of nodes:
@@ -13,7 +11,7 @@ Both node types inherit from `AstNode` abstract class which holds a vector of ch
 const std::vector<std::shared_ptr<const AstNode>> &getChildren() const;
 ```
 
-## Printing AST
+# Printing AST
 
 `noam::utils` namespace contains `toString(...)` template function that can print an entire AST in an ASCII art fashion
 
@@ -59,7 +57,7 @@ Every node of the tree represents either a specific rule that was used to produc
 
 Here, we can see that rules used to produce string `ababab` from left to right are: `<S> ::= <AB>`, `<AB> ::= ab<AB>`, `<AB> ::= ab<AB>`, `<AB> ::= ab`.
 
-## Traversing AST
+# Traversing AST
 
 The whole point of having an object representation of AST is to execute your logic on it. Noam provides an infrastructure that allows to traverse AST using a visitor design pattern. AST's can be interpreted in a different way according to the semantics of a language you defined so it is up to you define an appropriate visitor class.
 
@@ -133,7 +131,7 @@ postVisit(1);
 
 Note that `visit` is not executed for `TokenNode`s because they don't have children.
 
-### Defining a visitor
+## Defining a visitor
 
 Any class can be an AST visitor as long as it has at least one of the following member functions:
 
@@ -155,7 +153,7 @@ All above declarations are optional. If a given member function is missing it wi
 
 Noam provides a convenient `AstVisitorBase` class that declares all the above functions as `virtual` and with an empty definition.
 
-#### Returning a result
+### Returning a result
 
 If your visitor calculates a result which you want to retrieve you need to publicly subclass an abstract template class `ResultVisitor` and implement 
 
@@ -195,7 +193,7 @@ private:
 int result = visitAstResult<NodeCounter>(ast);
 ```
 
-#### Callback visitor
+### Callback visitor
 
 Another way of define a visitor is to use `AstCallbacksBuilder` and `AstCallbacksVisitor`. They allow to define an implementation as a chain of callbacks to functors or lambda expressions:
 
@@ -238,7 +236,7 @@ builder
     });
 ```
 
-### Executing a visitor
+## Executing a visitor
 
 You execute your visitor with `visitAst` function if it does not return a result or with `visitAstResult` if it does.
 

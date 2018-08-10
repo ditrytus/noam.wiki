@@ -153,6 +153,8 @@ All above declarations are optional. If a given member function is missing it wi
 
 Noam provides a convenient `AstVisitorBase` class that declares all the above functions as `virtual` and with an empty definition.
 
+Example code [here](https://github.com/ditrytus/noam/blob/develop/examples/ast-visitor-base/astVisitorBase.cpp).
+
 ### Returning a result
 
 If your visitor calculates a result which you want to retrieve you need to publicly subclass an abstract template class `ResultVisitor` and implement 
@@ -192,6 +194,8 @@ private:
 
 int result = visitAstResult<NodeCounter>(ast);
 ```
+
+Anothere full example [here](https://github.com/ditrytus/noam/blob/develop/examples/ast-visitor-result/astVisitorResult.cpp).
 
 ### Callback visitor
 
@@ -235,6 +239,8 @@ builder
         cout << "VISIT RuleNode" << endl;
     });
 ```
+
+Anothere full example [here](https://github.com/ditrytus/noam/blob/develop/examples/ast-callback-visitor/astCallbackVisitor.cpp).
 
 ## Executing a visitor
 
